@@ -1,0 +1,1073 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[a4paper,margin=0.75in]{geometry}
+\usepackage{microtype}
+\usepackage{ragged2e}
+\usepackage{abstract}
+\usepackage{lmodern}
+\usepackage{enumitem}
+\usepackage{subcaption}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{xurl}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\tikzset{
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=11mm,
+              minimum width=31mm, font=\small},
+  chk/.style={box, fill=black!7},
+  lab/.style={font=\footnotesize, inner sep=3pt},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}}
+\usepackage{hyperref}
+\usepackage[english,vietnamese]{babel}
+\justifying
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black, % internal links (figures, tables, sections)
+  citecolor=blue!60!black, % citations (navy, readable in print)
+  filecolor=magenta,  % file links
+  urlcolor=blue!60!black, % URLs
+}
+
+\usepackage{etoolbox}
+\usepackage{placeins}
+
+% Allow more floats on a text page, to avoid pages holding only figures or tables.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+
+\title{Dining Assistant: A Multi-Source Restaurant Dataset and Conversational Recommender for Hanoi}
+\author{Nguyen Viet Anh - 20235894, Nguyen Tuan Duc - 20235916\\Pham
+  Duc Cuong - 20235904, Cao Chi Cuong - 20235902\\Trinh Hong Anh -
+  20235896, Vu Hoang Minh - 20235980}
+\date{}
+
+% Marks a claim that needs a verified source (shown in red). Search for "needcite".
+\newcommand{\needcite}[1]{\textsuperscript{\textcolor{red}{[cite: #1]}}}
+% Marks something undecided or unverified (shown in red). Search for "tbd".
+\newcommand{\tbd}[1]{\textcolor{red}{[TBD: #1]}}
+% Outline note (blue box): what the section says, where its numbers come from, what is missing.
+% Delete the note once the section is written. Search for "\plan".
+\newcommand{\plan}[1]{\par\smallskip\noindent
+  \colorbox{blue!6}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small #1}}\par\smallskip}
+% Empty frame holding the place of a figure: \figslot{height}{description}.
+\newcommand{\figslot}[2]{\fbox{\parbox[c][#1][c]{0.9\linewidth}{\centering\small\color{gray}#2}}}
+% Vietnamese words inside English text.
+\newcommand{\vi}[1]{\foreignlanguage{vietnamese}{#1}}
+
+\begin{document}
+\begin{titlepage}
+  \selectlanguage{vietnamese} % needed for the Vietnamese names on the cover
+
+  { % group that limits the font change to the cover
+    \fontfamily{qtm}\selectfont % TeX Gyre Termes (similar to Times New Roman)
+    \Centering
+    \vspace*{0.6cm}
+
+    {\LARGE\bfseries Hanoi University of Science and Technology\par}
+    \vspace{0.3cm}
+    {\large School of Information and Communications Technology\par}
+    \vspace{0.45cm}
+    \rule{0.92\textwidth}{0.9pt}\par
+
+    \vspace{2.4cm}
+
+    \includegraphics[width=0.58\textwidth]{assets/figures/logo_soict_hust.png}\par
+
+    \vspace{2.2cm}
+
+    {\LARGE\bfseries Capstone Project Report\par}
+    \vspace{0.55cm}
+    {\Large\itshape Dining Assistant: A Multi-Source Restaurant Dataset and\\[0.2em]
+    Conversational Recommender for Hanoi\par}
+
+    \vspace{2.0cm}
+
+    % --- Team members ---
+    {\large
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabular}{@{}r@{\;\;--\;\;}l@{}}
+        \textbf{NGUYỄN VIỆT ANH} & anh.nv235894@sis.hust.edu.vn \\
+        \textbf{NGUYỄN TUẤN ĐỨC} & duc.nt235916@sis.hust.edu.vn \\
+        \textbf{PHẠM ĐỨC CƯỜNG}  & cuong.pd235904@sis.hust.edu.vn \\
+        \textbf{CAO CHÍ CƯỜNG}   & cuong.cc235902@sis.hust.edu.vn \\
+        \textbf{TRỊNH HỒNG ANH}  & anh.ht235896@sis.hust.edu.vn \\
+        \textbf{VŨ HOÀNG MINH}   & minh.vh235980@sis.hust.edu.vn \\
+      \end{tabular}\par
+    }
+    % --- End of team members ---
+
+    \vspace{1.6cm}
+
+    {\large \textbf{Supervisor:} Assoc.\ Prof.\ Thân Quang Khoát\par}
+    \vspace{0.35cm}
+    {\large \textbf{School:} School of Information and Communications Technology\par}
+
+    \vfill
+  }
+\end{titlepage}
+\selectlanguage{english}
+
+\tableofcontents
+\newpage
+
+\section*{Team Contributions}
+\addcontentsline{toc}{section}{Team Contributions}
+
+\plan{Same allocation table as the DL template. The work listed below is inferred from the git history and must be confirmed by the whole team.}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}
+    >{\raggedright\arraybackslash}p{3.2cm}
+    >{\raggedright\arraybackslash}p{7.2cm}
+    >{\raggedright\arraybackslash}p{5.2cm}@{}}
+    \toprule
+    Member (ID) & Data, system and experiments & Report, figures \& slides \\
+    \midrule
+    Pham Duc Cuong\newline(20235904)
+      & BeFood and Overture collectors, entity matching, cleaning, features, database, hybrid retrieval & \tbd{sections} \\
+    \addlinespace
+    Cao Chi Cuong\newline(20235902)
+      & Project scaffold, Foody collector, raw-data EDA, first chatbot and chat UI versions & \tbd{sections} \\
+    \addlinespace
+    Vu Hoang Minh\newline(20235980)
+      & Query and ground-truth generation, baseline evaluation runner & \tbd{sections} \\
+    \addlinespace
+    Nguyen Tuan Duc\newline(20235916)
+      & Chatbot integration, answer grounding, web and map interface & \tbd{sections} \\
+    \addlinespace
+    Trinh Hong Anh\newline(20235896)
+      & Automatic data refresh pipeline & \tbd{sections} \\
+    \addlinespace
+    Nguyen Viet Anh\newline(20235894)
+      & \tbd{no commits in the repository, confirm work} & \tbd{sections} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Task allocation across the project members.}
+  \label{tab:team-contributions}
+\end{table}
+
+\clearpage
+\section{Introduction}
+\label{sec:intro}
+
+\begingroup
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5\baselineskip plus 2pt}
+
+\subsection{Background and Motivation}
+
+Choosing where to eat means weighing several conditions at once. A person may want \vi{bún chả} near
+Hanoi University of Science and Technology, for less than 70\,000 VND, at a place that is still open
+at nine in the evening. On a listing site, this request has to be broken into keywords and filters,
+and the results compared by hand. Conversational recommender systems let users state and refine such
+needs in dialogue instead \cite{Jannach2021CRS}. A language model on its own, however, can produce
+fluent text that is not supported by facts \cite{Ji2023Hallucination}, and an invented price or
+address makes a recommendation useless. Retrieval-augmented generation reduces this risk by basing
+the answer on retrieved records \cite{Lewis2020RAG}, which means that the answer is only as good as
+the data and the retrieval behind it.
+
+The data are the first difficulty. Foody, the listing site we start from, has 7\,202 places in Hai
+Ba Trung district, Hanoi, but 71\% of them have no user rating and 44\% have no menu that we could
+collect. Many records are also old: among the places with reviews, 87\% received their latest review
+in 2021 or earlier, so a listing alone does not show that a place is still open. Other sources can
+fill part of these gaps. BeFood provides current menus and prices, while Overture Maps provides
+websites and independent evidence that a place exists. Combining them requires deciding which
+records describe the same place, a problem already studied for restaurants in Southeast Asia
+\cite{Gao2020SpatialER}, and then removing duplicates, closed places and inconsistent values.
+
+Retrieval is the second difficulty. Searching by restaurant name is not enough, because many dishes
+appear only in the menu: of the 224 places in our cleaned data that mention \vi{cơm rang} (fried
+rice), 147 do so only there. A request also mixes two kinds of criteria. Location, price and opening
+hours either hold or do not, while the match to a dish or an occasion is a matter of degree, so
+filtering and ranking have to work together.
+
+To address both difficulties, we build Dining Assistant, a system that turns restaurant data from
+the web into a searchable database for Hai Ba Trung district and answers Vietnamese dining requests
+through a chatbot.
+
+\subsection{Contributions}
+
+The main contributions of this project are:
+\begin{itemize}[nosep, topsep=4pt]
+  \item \textbf{A cleaned multi-source dataset} of 6\,785 restaurants, 128\,931 menu items and
+    6\,426 reviews, built from Foody, ShopeeFood, BeFood and Overture Maps. The share of places with
+    a user rating rises from 29\% in Foody alone to 66\%. An update pipeline checks known places again
+    and adds new ones.
+  \item \textbf{A hybrid retrieval method} for Vietnamese dining requests. It filters restaurants by
+    location, price and opening hours, searches them by name, by menu and by meaning, merges the
+    three rankings with weighted reciprocal rank fusion, and reorders the top results with a
+    cross-encoder.
+  \item \textbf{An evaluation of retrieval methods} on 1\,476 Vietnamese queries whose relevant
+    restaurants are labelled by a language model. It compares each search method on its own with their
+    combination, with and without reranking.
+  \item \textbf{A working chatbot} with a map view, which remembers the user's constraints across
+    turns, checks prices and opening hours against the database and cites its sources.
+\end{itemize}
+\par\endgroup
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Entity matching across sources.}
+Entity matching decides whether two records describe the same real-world object. Because comparing
+every pair is too expensive, matching usually starts with a blocking step that keeps only plausible
+candidate pairs \cite{Papadakis2020Blocking}. For places, the natural signals are distance, name and
+address. Gao and Widdows compute such distances between restaurants and points of interest in four
+Southeast Asian countries and train tree-based classifiers on manually labelled pairs
+\cite{Gao2020SpatialER}. More recent work gives the decision to a large language model: Peeters et
+al.\ show that the best models need no or only a few training examples, although the prompt has to be
+tuned for each model and dataset \cite{Peeters2025EntityMatching}. We follow this direction, since we
+have no labelled pairs for Hanoi: rules based on distance, name and address select the candidates
+and settle the clear cases, a language model judges the rest, and a person reviews the uncertain ones.
+
+\paragraph{Hybrid retrieval and reranking.}
+Lexical search matches the words of a query, while dense retrieval compares embeddings and can find
+texts with a similar meaning but different wording. Neither is best everywhere. On the BEIR benchmark,
+the lexical method BM25 remains a robust baseline and dense models often fall behind on unseen
+domains, while reranking models are among the most accurate but also the most expensive
+\cite{Thakur2021BEIR}. A common design therefore runs several retrievers, merges their rankings, for
+example with reciprocal rank fusion \cite{Cormack2009RRF}, and applies a cross-encoder
+\cite{Nogueira2019BERT} only to the top results. We adopt this design. The dense part uses
+BGE-M3, an embedding model that supports more than 100 languages \cite{Chen2024BGEM3}, with an HNSW
+index for fast nearest-neighbour search \cite{Malkov2020HNSW}. Unlike general text search, our task
+also has strict conditions on location, price and time, which are applied as filters in the database.
+
+\paragraph{Conversational recommendation and grounding.}
+Conversational recommender systems help users express preferences, ask about the suggestions and give
+feedback over several turns \cite{Jannach2021CRS}. Language models make such dialogue more natural
+but can also state things that are not true \cite{Ji2023Hallucination}. Two lines of work reduce this
+problem by connecting the model to external information. Retrieval-augmented generation passes
+retrieved documents to the model as context \cite{Lewis2020RAG}, and ReAct lets the model decide when
+to call an external source while it reasons \cite{Yao2023ReAct}. Our chatbot follows the second idea:
+it searches the restaurant database through tools, and the prices and opening hours in its answer are
+checked against the stored records before the answer is shown.
+
+\section{Problem Definition}
+\label{sec:problem}
+
+\subsection{Task}
+
+Let $R$ be the set of restaurants in the database. Each restaurant has a name, an address
+and, when available, a menu with prices, opening hours and ratings. A user request is written in Vietnamese and is
+turned into a structured query
+\begin{equation}
+  q = (s, \ell, \rho, b, t),
+\end{equation}
+where $s$ is the dish or need, $\ell$ a location, $\rho$ a radius around it, $b$ a budget and $t$ the
+time of the visit. The system returns a ranked list of restaurants from $R$, which the chatbot then
+presents to the user. Any part of the query may be missing.
+
+The parts of $q$ play two different roles. Location, budget and time are \emph{constraints}: a
+restaurant $r$ satisfies them only if it lies within $\rho$ of $\ell$, offers a suitable dish within
+$b$ and is open at $t$. The dish or need $s$ defines \emph{relevance}, which is a matter of degree and
+decides the order of the results. For example, in the request for \vi{bún chả} near the university
+under 70\,000 VND, a place that sells it for 90\,000 VND breaks a constraint, while a place known for
+other noodle dishes satisfies the constraints but is less relevant. When the price or opening hours
+of a place are unknown, the constraint cannot be checked, so the place is kept but ranked lower.
+
+\subsection{Evaluation Metrics}
+\label{sec:metrics}
+
+For the data, we report \emph{coverage}, the share of restaurants for which a field has a valid value,
+before and after integration and cleaning. For retrieval, let $P_q$ be the set of restaurants labelled
+relevant for query $q$ and let $L_q^k$ be the first $k$ results. Recall measures how many of the
+relevant restaurants are found, and the reciprocal rank measures how early the first one appears:
+\begin{equation}
+  \mathrm{Recall@}k = \frac{|L_q^k \cap P_q|}{|P_q|}, \qquad
+  \mathrm{RR@}k = \frac{1}{\text{rank of the first relevant result in } L_q^k},
+\end{equation}
+where $\mathrm{RR@}k$ is zero if none of the first $k$ results is relevant. Normalised discounted
+cumulative gain also takes the positions of all relevant results into account. With $y_i = 1$ if the
+result at position $i$ is relevant and $y_i = 0$ otherwise,
+\begin{equation}
+  \mathrm{nDCG@}k = \frac{\sum_{i=1}^{k} y_i / \log_2(i+1)}
+    {\sum_{i=1}^{\min(k,\,|P_q|)} 1 / \log_2(i+1)}.
+\end{equation}
+All values are averaged over the queries, and the mean of $\mathrm{RR@}k$ is reported as
+$\mathrm{MRR@}k$.
+
+\section{Data}
+\label{sec:data}
+
+This section describes the sources, the problems found in the raw data, and how
+matching, cleaning and feature engineering turn four incomplete sources into one dataset. It ends with
+the pipeline that keeps this dataset up to date. Figure~\ref{fig:data-flow} gives an overview.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \node[box] (fo) at (0,1.5) {Foody, ShopeeFood\\7\,202 restaurants};
+    \node[box] (be) at (0,0) {BeFood\\5\,853 records};
+    \node[box] (ov) at (0,-1.5) {Overture Maps\\6\,145 records};
+    \node[box] (ma) at (4.3,0) {Matching\\7\,471 restaurants};
+    \node[box] (cl) at (8.3,0) {Cleaning\\686 removed};
+    \node[box] (fe) at (12.3,0) {Features\\rating, activity, price};
+    \node[box] (db) at (12.3,-2.3) {Final dataset\\6\,785 restaurants};
+    \draw[arr] (fo.east) -- (2.2,1.5) |- (ma.west);
+    \draw[arr] (be) -- (ma);
+    \draw[arr] (ov.east) -- (2.2,-1.5) |- (ma.west);
+    \draw[arr] (ma) -- (cl);
+    \draw[arr] (cl) -- (fe);
+    \draw[arr] (fe) -- (db);
+    \draw[arr, dashed] (db.south) -- ++(0,-0.45) -| node[lab, pos=0.25, above] {update pipeline: check known places, find new ones} (ov.south);
+  \end{tikzpicture}
+  \caption{From four sources to one dataset.}
+  \label{fig:data-flow}
+\end{figure}
+
+\subsection{Sources and Collection}
+\label{sec:sources}
+
+The data come from four sources, summarised in Table~\ref{tab:sources}, and were collected between
+18 November and 10 December 2026. Foody is the base of the dataset because it has the widest list of
+restaurants. We went through the 112 street pages of the district and then opened the page of each
+restaurant to collect its details and up to five of its newest reviews. The menus come from
+ShopeeFood, which is linked to Foody and also shows whether a place still accepts orders. BeFood, a
+second delivery platform, adds newer menus and ratings. Finally, Overture Maps is an open map
+dataset. It lists 31\,286 places in the area, of which we kept the 6\,145 related to food and drink,
+and we use it to confirm that a restaurant exists and to add its website or Facebook page.
+
+The crawlers for Foody and BeFood wait between requests and save their progress, so an interrupted
+run continues where it stopped. The BeFood crawler reads only public pages allowed by the site's
+\texttt{robots.txt}. We store the text, score and date of a review, but not the identity of its
+author.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{5.6cm}r>{\raggedright\arraybackslash}p{4.6cm}@{}}
+    \toprule
+    Source & What it provides & Records & Main weakness \\
+    \midrule
+    Foody & Listings, details, ratings, reviews & 7\,202 & Stale; 71\% without real ratings \\
+    ShopeeFood & Menus linked from Foody & 117\,355 items & Delivery venues only \\
+    BeFood & Venues, ratings, menus & 5\,853 & No review text, phone or website \\
+    Overture Maps & Existence, website, Facebook & 6\,145 & No menus or ratings \\
+    \bottomrule
+  \end{tabular}
+  \caption{Data sources. Counts are for Hai Ba Trung district, except BeFood, which merges a Hanoi-wide crawl with a
+  district supplement.}
+  \label{tab:sources}
+\end{table}
+
+\subsection{Exploratory Analysis of the Raw Data}
+\label{sec:raw-eda}
+
+We explored the raw Foody and ShopeeFood data of the district before designing the pipeline. Four
+findings shaped the later steps.
+
+\paragraph{Many fields are missing.}
+Of the 7\,202 restaurants, 71\% have no user rating, 44\% have no menu, 34\% have no price range and
+33\% have no ward. Ratings are also based on few votes: among the 2\,091 rated restaurants, the median
+is four votes, and 48\% have at most three. One source is therefore not enough, and a rating must be
+read together with its number of votes.
+
+\paragraph{Much of the information is old.}
+Figure~\ref{fig:raw-eda}(b) shows that the latest review of most reviewed restaurants dates from 2021
+or earlier (87\%), and only 57 restaurants have a review from 2024 or later. Closed places also stay
+on the list. Of 4\,131 restaurants whose ShopeeFood page we checked, 1\,419 (34\%) are marked as
+permanently closed on that platform. Some of them may still serve customers on site, so we treat this
+as a warning sign rather than as proof that the restaurant has closed.
+
+\paragraph{The name often does not tell what a restaurant sells.}
+We searched for ten common dishes in restaurant names and menus. As Figure~\ref{fig:raw-eda}(a) shows,
+about half of the matches (51\%) appear only in the menu. The share depends on the dish: 75\% for
+\vi{cà phê} (coffee), but only 25\% for \vi{bún chả}, which is usually part of the name. A search on
+names alone would miss many suitable places, so menus must be searched as well.
+
+\paragraph{Text and numbers need normalisation.}
+Users often type Vietnamese without accents, but removing accents merges different words. In the
+menus, \vi{bò} (beef) appears 5\,857 times and \vi{bơ} (butter or avocado) 2\,222 times, and both
+become \textit{bo}. The same happens to \vi{đậu} (bean) and \vi{dâu} (strawberry). The search therefore
+ignores accents at first and then rejects results whose accents contradict the query. Prices and
+opening hours are stored as text, for example \vi{20.000đ - 50.000đ}, and 491 restaurants list more
+than one opening period. Menu prices range from 1~VND, clearly a placeholder, to 10~million~VND.
+These values have to be converted to numbers and checked before they can be used as filters.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{assets/figures/raw_eda.pdf}
+  \caption{Raw Foody and ShopeeFood data of Hai Ba Trung district. (a) Restaurants that mention a dish
+  in their name, or only in their menu. (b) Year of the latest review for the 2\,091 restaurants with
+  reviews.}
+  \label{fig:raw-eda}
+\end{figure}
+
+\subsection{Entity Matching and Integration}
+\label{sec:matching}
+
+Joining the sources requires deciding whether two records describe the same branch of a restaurant.
+Neither the name nor the address is enough. \vi{Phở 59 - Chuyên Món Ngon Về Bò} and \vi{Phở Bò 59} have
+different names but are the same shop at 248 \vi{Lò Đúc}, while \vi{Cà Phê Sứ} and \vi{Gạo - Cà Phê}
+are two different coffee shops listed at the same address. We compare Foody first with Overture Maps and then with
+BeFood, in three steps (Figure~\ref{fig:matching}).
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \node[box] (rec) at (0,0) {Overture or\\BeFood record};
+    \node[chk] (cand) at (4.2,0) {Similar Foody\\place nearby?};
+    \node[chk] (rule) at (8.4,0) {Same name, within\\100 m, no conflict?};
+    \node[box] (nom) at (4.2,-2) {No match};
+    \node[box] (llm) at (8.4,-2) {Language model\\decides};
+    \node[chk] (uni) at (12.7,-2) {Only record for\\this restaurant?};
+    \node[box] (per) at (8.4,-4.2) {Person\\decides};
+    \node[box] (mat) at (12.7,-4.2) {Match};
+    \draw[arr] (rec) -- (cand);
+    \draw[arr] (cand) -- node[lab, above] {yes} (rule);
+    \draw[arr] (cand) -- node[lab, right] {no} (nom);
+    \draw[arr] (rule) -- node[lab, right] {no} (llm);
+    \draw[arr] (rule.east) -| node[lab, pos=0.25, above] {yes} (uni.north);
+    \draw[arr] (llm) -- node[lab, above] {no} (nom);
+    \draw[arr] (llm) -- node[lab, above] {match} (uni);
+    \draw[arr] (llm) -- node[lab, left] {unsure} (per);
+    \draw[arr] (uni) -- node[lab, right] {yes} (mat);
+    \draw[arr] ([xshift=-1.1cm]uni.south) -- ++(0,-0.55) -| node[lab, pos=0.25, above] {no} ([xshift=1.1cm]per.north);
+    \draw[arr] (per) -- node[lab, above] {match} (mat);
+    \draw[arr] (per.west) -| node[lab, pos=0.25, above] {no} (nom.south);
+  \end{tikzpicture}
+  \caption{How a record from another source is matched with Foody. Grey boxes are automatic checks.}
+  \label{fig:matching}
+\end{figure}
+
+\paragraph{Candidate selection.}
+Comparing every Overture place with every Foody restaurant would give about 44 million pairs. We keep
+only pairs within 200~m that share a word in their names, or that have the same address within 100~m,
+and at most 20 candidates per place. This leaves 32\,894 pairs for Overture and 3\,977 for BeFood.
+
+\paragraph{Decision.}
+A pair is accepted by rule when the names are identical after removing the branch suffix, the distance
+is at most 100~m, the house numbers do not conflict and no other candidate has the same name. All
+other cases go to a language model (DeepSeek), which sees the name, address, category and distance of
+each candidate and answers \emph{match}, \emph{no match} or \emph{unsure}. The prompt asks it to
+accept different spellings, but to reject other branches of the same chain and other brands at the
+same address.
+
+\paragraph{One-to-one check.}
+Each restaurant may be matched to at most one record per source. If two records claim the same
+restaurant, the stronger match is kept and the other is sent to a person, or both are sent when
+neither is clearly better. Unsure answers and matches with low confidence are also reviewed by hand.
+In total, 123 cases were decided by a person.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    & Overture Maps & BeFood \\
+    \midrule
+    Input records & 6\,145 & 5\,853 \\
+    Records without a candidate & 1\,365 & 5\,021 \\
+    \midrule
+    Matched by rule & 471 & 304 \\
+    Matched by the language model & 823 & 153 \\
+    Matched by a person & 34 & 1 \\
+    \textbf{Matched in total} & \textbf{1\,328} & \textbf{458} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Matching the two additional sources with the 7\,202 Foody restaurants. Most BeFood records
+  have no candidate because that crawl covers all of Hanoi.}
+  \label{tab:matching}
+\end{table}
+
+Table~\ref{tab:matching} shows the result. In total, 1\,626 Foody restaurants are confirmed by at least
+one other source. BeFood also contains 269 restaurants in the district that have a menu but are not on
+Foody. We add them, which brings the dataset to 7\,471 restaurants. Unmatched Overture places are not
+added because they have no menu, price or rating.
+
+\subsection{Cleaning}
+\label{sec:cleaning}
+
+\paragraph{Restaurants.}
+Table~\ref{tab:cleaning} lists the 686 restaurants removed. Most are online shops, which have no
+seating and are therefore useless once they stop selling. We are more careful with restaurants that
+have a physical address: a place that left ShopeeFood may still serve customers on site. The 2\,385
+restaurants that are inactive on ShopeeFood and absent from BeFood are therefore kept, but marked so
+that they can be ranked lower (Section~\ref{sec:features}).
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{8.6cm}r@{}}
+    \toprule
+    Group & Rule & Removed \\
+    \midrule
+    Inactive online shops & No seating, and no menu left or no longer active on ShopeeFood & 520 \\
+    Closed or not real & Reported closed, test records, listings of an old advertising campaign & 95 \\
+    Not a restaurant & Supermarkets, ingredient shops, hotels, karaoke & 28 \\
+    Duplicates & Same place listed twice on Foody & 25 \\
+    Outside the district & Address and coordinates belong to another district & 18 \\
+    \midrule
+    \textbf{Total} & 7\,471 $\rightarrow$ 6\,785 restaurants & \textbf{686} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Restaurants removed during cleaning.}
+  \label{tab:cleaning}
+\end{table}
+
+\paragraph{Wards.}
+After these removals, 2\,063 restaurants had no ward, and the others used 94 different spellings. We
+first normalise the existing names (4\,673 restaurants), then read the ward from the address or a
+known landmark (257), then use streets that lie almost entirely in one ward (241), and finally locate
+the coordinates in ward boundary polygons (1\,614). Every restaurant now has one of 31 standard ward
+names. The last step is the least certain: on restaurants whose ward was already known, it gives the
+same ward in about 82\% of cases, so we use it only when the other steps fail.
+
+\paragraph{Menus and reviews.}
+Menus contain lines that are not dishes, such as hotlines or notes to the customer, usually priced at
+1~VND. We removed 372 such lines and corrected 20 prices that were missing three zeros. We also
+removed 1\,301 repeated items, often listed both under the best sellers and in their own section, and
+the 3\,280 items of deleted restaurants. When a restaurant has a menu on both platforms (412 cases),
+the two are merged and the BeFood price is kept because it is newer. The 144\,040 original items
+become 128\,931. For reviews, removing deleted restaurants and 25 copied texts reduces 6\,904 reviews
+to 6\,426.
+
+\subsection{Feature Engineering}
+\label{sec:features}
+
+The cleaned data still cannot be searched directly: ratings use different scales, prices and hours
+are text, and nothing states how likely a place is to be open. We therefore build three groups of
+features.
+
+\paragraph{Unified rating.}
+Foody scores restaurants from 1 to 10, while ShopeeFood and BeFood use five stars. Dividing by the
+maximum does not make them comparable, because delivery platforms give very high scores: the median
+is 4.7 out of 5 on ShopeeFood and 4.8 on BeFood, but 7.2 out of 10 on Foody. Many Foody scores also
+rest on only a few votes. We combine the sources in three steps. First, the score $r$ of a restaurant
+with $n$ votes on source $s$ is pulled towards the mean $\mu_s$ of that source:
+\begin{equation}
+  \tilde{r}_s = \frac{n\,r + m_s\,\mu_s}{n + m_s},
+\end{equation}
+where $m_s$ is 10 for Foody and 20 for the two platforms, so a score with few votes stays close to
+the average. Second, only the rank of $\tilde{r}_s$ within its source is kept. With $N_s$ rated
+restaurants on the source and $\Phi^{-1}$ the inverse of the standard normal distribution,
+\begin{equation}
+  c_s = 7 + \Phi^{-1}\!\left(\frac{\mathrm{rank}(\tilde{r}_s)}{N_s + 1}\right),
+\end{equation}
+limited to the range from 1 to 10. An average restaurant thus receives about 7 on every source.
+Finally, the available scores are averaged:
+\begin{equation}
+  u = \frac{\sum_s w_s\,c_s}{\sum_s w_s}, \qquad w_s = \lambda_s \ln(1 + n_s),
+\end{equation}
+with $\lambda_s = 1.2$ for the delivery platforms, whose ratings are newer, and $1$ for Foody. For
+example, a Lotteria branch with 6.4/10 on Foody (39 votes), 4.7/5 on ShopeeFood (1\,000 votes) and
+4.8/5 on BeFood (1\,108 votes) receives 7.35. The unified rating is used only for ranking. The original
+scores are stored next to it, so the chatbot can quote numbers that users can check.
+
+\paragraph{Activity level.}
+Each restaurant receives one of four levels, listed in Table~\ref{tab:liveness}, that summarise the
+evidence that it is still open. The level influences the ranking but does not remove a restaurant.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{9.2cm}r@{}}
+    \toprule
+    Level & Evidence & Restaurants \\
+    \midrule
+    Verified active & Active on ShopeeFood or present on BeFood & 1\,909 \\
+    Inactive on ShopeeFood & Closed or paused for long on ShopeeFood, and not on BeFood & 2\,385 \\
+    Unverified & On neither platform, but not clearly outdated & 1\,376 \\
+    Outdated & On neither platform, old Foody record, no review from 2021 or later, no strong
+      confirmation from Overture Maps & 1\,115 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Activity levels of the 6\,785 restaurants.}
+  \label{tab:liveness}
+\end{table}
+
+\paragraph{Prices and opening hours.}
+For a restaurant with a menu, we store the lowest, highest and median dish price, ignoring items below
+5\,000~VND such as extra toppings. The median is less affected by one expensive set menu than the
+mean. Without a menu, the price range declared on the platform is used. Opening hours are taken from
+BeFood first, then Foody, then ShopeeFood, and converted to minutes of the day, so that the database
+can filter by time. The original periods are kept as well, since a place may close in the afternoon
+and open again in the evening.
+
+\subsection{Final Dataset}
+\label{sec:final-data}
+
+The final dataset consists of three linked tables: 6\,785 restaurants, 128\,931 menu items and 6\,426
+reviews. Table~\ref{tab:coverage} compares it with the raw Foody data. Ratings improve the most, from
+29.0\% to 66.2\%, because ShopeeFood and BeFood have ratings for 2\,563 restaurants that nobody had
+rated on Foody. Prices rise from 65.8\% to 92.8\%, because they can now also be computed from the
+menus. The cuisine field does not improve, and one restaurant in three still has no rating, so the
+system has to handle missing values.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Field & Raw Foody (\%) & Final dataset (\%) \\
+    \midrule
+    Ward & 67.1 & 100.0 \\
+    Category & 99.9 & 100.0 \\
+    Cuisine & 64.1 & 63.0 \\
+    Opening hours & 95.8 & 96.8 \\
+    Price & 65.8 & 92.8 \\
+    Menu & 55.8 & 61.1 \\
+    Rating with at least one vote & 29.0 & 66.2 \\
+    Website or Facebook page & 2.7 & 20.5 \\
+    \midrule
+    Restaurants & 7\,202 & 6\,785 \\
+    Menu items & 117\,355 & 128\,931 \\
+    Reviews & 6\,904 & 6\,426 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Share of restaurants with a value for each field, and table sizes. Raw Foody includes the
+  linked ShopeeFood menus.}
+  \label{tab:coverage}
+\end{table}
+
+Figure~\ref{fig:final-data}(a) shows where the restaurants are. They concentrate in two areas: around
+Vincom \vi{Bà Triệu}, and in the student streets next to Hanoi University of Science and Technology
+(HUST), such as \vi{Tạ Quang Bửu} and \vi{Trần Đại Nghĩa}. In such areas distance alone hardly
+separates the candidates, so the match with the request matters more. Figure~\ref{fig:final-data}(b)
+shows that most places are inexpensive. Half of the restaurants with a menu have a median dish price
+of at most 40\,000~VND, and 79\% are at or below 60\,000~VND.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{assets/figures/final_dataset.pdf}
+  \caption{The final dataset. (a) Number of restaurants per map cell. (b) Median dish price of the
+  4\,146 restaurants with a menu; the last bar groups prices of 190\,000~VND and above.}
+  \label{fig:final-data}
+\end{figure}
+
+\subsection{Keeping the Data Up to Date}
+\label{sec:update}
+
+Restaurants open, close and change their prices, so a dataset collected once slowly becomes wrong.
+Collecting everything again is slow, risks being blocked by the websites and repeats every call to the
+language model. We therefore built an update pipeline that works only on what may have changed. It keeps
+a \emph{registry} in the database with one row for each source page of each restaurant. A row stores
+when the page was last read, its status, how many times in a row it was missing, and a hash of its
+content, which shows whether anything has changed. Figure~\ref{fig:update} shows one run.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \node[box] (reg) at (0,-0.85) {Registry of\\source pages};
+    \node[box] (new) at (4.1,0) {Find places not\\in the registry};
+    \node[box] (old) at (4.1,-1.7) {Read oldest 1/7\\of known pages};
+    \node[chk] (c1) at (8.2,-1.7) {Over 20\%\\unreadable?};
+    \node[box] (match) at (12.3,-1.7) {Match, clean,\\build features};
+    \node[chk] (c2) at (12.3,-3.6) {Active places\\down over 10\%?};
+    \node[box] (stop) at (8.2,-3.6) {Stop, data stay\\unchanged};
+    \node[box] (db) at (12.3,-5.5) {Write to database\\in one transaction};
+    \node[box] (emb) at (8.2,-5.5) {Update changed\\embeddings};
+    \draw[arr] (reg.east) -- ++(0.5,0) |- (new.west);
+    \draw[arr] (reg.east) -- ++(0.5,0) |- (old.west);
+    \draw[arr] (new.east) -| (match.north);
+    \draw[arr] (old) -- (c1);
+    \draw[arr] (c1) -- node[lab, above] {no} (match);
+    \draw[arr] (c1) -- node[lab, right] {yes} (stop);
+    \draw[arr] (match) -- (c2);
+    \draw[arr] (c2) -- node[lab, above] {yes} (stop);
+    \draw[arr] (c2) -- node[lab, right] {no} (db);
+    \draw[arr] (db) -- (emb);
+    \draw[arr, dashed] (db.south) -- ++(0,-0.5) -| node[lab, pos=0.25, above] {new status of every page read} (reg.south);
+  \end{tikzpicture}
+  \caption{One run of the update pipeline. Grey boxes are safety checks.}
+  \label{fig:update}
+\end{figure}
+
+\paragraph{Checking known restaurants.}
+Each run reads one seventh of the known pages again, starting with those that have not been read for the
+longest time, so daily runs cover all of them in a week. Table~\ref{tab:update-rules} shows how the
+answer is interpreted. A restaurant is marked as closed only when all its pages on Foody, ShopeeFood and
+BeFood are closed or gone. It is then hidden from the search but not deleted, and its pages are still
+checked in case it opens again.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}p{7.4cm}p{7.4cm}@{}}
+    \toprule
+    Answer from the source & Effect on the page \\
+    \midrule
+    The page is read normally & Active; the count of misses returns to zero \\
+    The page no longer exists, or ShopeeFood shows the shop as closed & Closed \\
+    Foody redirects to another page or no longer lists the place & One miss; gone after three misses in a row \\
+    The request is blocked or times out & Error only; never counts as a miss \\
+    \bottomrule
+  \end{tabular}
+  \caption{How the update pipeline interprets the answer for one source page.}
+  \label{tab:update-rules}
+\end{table}
+
+\paragraph{Finding new restaurants.}
+The pipeline also collects the restaurant lists again and compares them with the registry. Details and
+menus are downloaded only for places that are not in it yet.
+
+\paragraph{Matching and cleaning.}
+New and changed places go through the same steps as in Sections~\ref{sec:matching}
+to~\ref{sec:features}. For each place, the pipeline stores a hash of everything the language model was
+shown, that is, the place itself and its candidates. If the hash is unchanged, the earlier decision is
+reused, and a decision made by a person is never overwritten.
+
+\paragraph{Safe loading.}
+A run stops without changing the data if more than 20\% of the checked pages of one source give no usable
+answer, or if the number of active restaurants falls by more than 10\%. Otherwise all tables are written
+in a single transaction, so a failed run cannot leave the database half updated. Embeddings are then
+computed again only for restaurants whose description has changed. We chose these limits, like the three
+misses above, by judgement and not by experiment.
+
+\paragraph{Trial run.}
+Table~\ref{tab:update-run} shows the result of a trial run on a copy of the database.
+\tbd{run date, share of pages checked, one or two sentences on the result}
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    & Foody & ShopeeFood & BeFood \\
+    \midrule
+    Pages checked & -- & -- & -- \\
+    Pages with changed content & -- & -- & -- \\
+    Pages closed or missing & -- & -- & -- \\
+    Pages without a usable answer & -- & -- & -- \\
+    \midrule
+    Restaurants marked as closed & \multicolumn{3}{r}{--} \\
+    New restaurants added & \multicolumn{3}{r}{--} \\
+    Calls to the language model & \multicolumn{3}{r}{--} \\
+    Running time & \multicolumn{3}{r}{--} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Result of one trial run of the update pipeline. \tbd{results}}
+  \label{tab:update-run}
+\end{table}
+
+The pipeline currently covers one district and is started by hand; running it on a schedule is left for
+future work.
+
+\section{Recommendation System}
+\label{sec:system}
+
+\subsection{Overview}
+
+Figure~\ref{fig:overview} shows how the data from Section~\ref{sec:data} are used to answer a request.
+The chatbot turns the user's message into the structured query $q$ of Section~\ref{sec:problem} and
+sends it to the search component. The search first applies the constraints in the database, then
+finds candidates in three different ways and merges them, and finally reorders the best ones. The
+constraints come first for two reasons: a place that is too far away or closed is of no use however
+well it matches, and the later steps are more expensive, so they should see fewer restaurants.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \node[box] (q) at (0,0) {Structured query\\from the chatbot};
+    \node[box] (fi) at (4.1,0) {Filter by location,\\hours and budget};
+    \node[box] (na) at (8.2,1.4) {Search by name};
+    \node[box] (me) at (8.2,0) {Search by menu};
+    \node[box] (se) at (8.2,-1.4) {Search by meaning};
+    \node[box] (rrf) at (12.3,0) {Merge rankings\\(weighted RRF)};
+    \node[box] (rr) at (12.3,-3.2) {Rerank the top 25\\(cross-encoder)};
+    \node[box] (fa) at (8.2,-3.2) {Adjust for activity,\\rating, missing data};
+    \node[box] (br) at (4.1,-3.2) {One branch per chain,\\road distance};
+    \node[box] (out) at (0,-3.2) {Ranked list\\to the chatbot};
+    \draw[arr] (q) -- (fi);
+    \draw[arr] (fi.east) -- (6.2,0) |- (na.west);
+    \draw[arr] (fi) -- (me);
+    \draw[arr] (fi.east) -- (6.2,0) |- (se.west);
+    \draw[arr] (na.east) -- (10.3,1.4) |- (rrf.west);
+    \draw[arr] (me) -- (rrf);
+    \draw[arr] (se.east) -- (10.3,-1.4) |- (rrf.west);
+    \draw[arr] (rrf) -- (rr);
+    \draw[arr] (rr) -- (fa);
+    \draw[arr] (fa) -- (br);
+    \draw[arr] (br) -- (out);
+  \end{tikzpicture}
+  \caption{From a request to a ranked list of restaurants.}
+  \label{fig:overview}
+\end{figure}
+
+All data are stored in one PostgreSQL database, including the text indexes and the embedding vectors
+(through the pgvector extension). Filters, text search and vector search can therefore be combined in
+the same query, and no second system has to be kept in sync.
+
+\subsection{Constraint Filtering}
+\label{sec:filtering}
+
+\paragraph{Location.}
+A place name such as \vi{Đại học Bách Khoa} is first converted to coordinates using a table of
+landmarks in the database, and through OpenStreetMap if the name is not in the table. The database
+then keeps the restaurants in a square around this point, which is fast with an index, and the exact
+distance removes those outside the circle. If the user gives no radius, 2~km is used. The user can
+also name a street or a ward instead of a landmark.
+
+\paragraph{Opening hours.}
+The time $t$ is compared with the opening and closing minutes. This quick test cannot see a break in
+the afternoon, so the original periods are checked again on the remaining restaurants.
+
+\paragraph{Budget.}
+When the user asks for a dish, the budget applies to the price of that dish and not to the restaurant
+as a whole. A restaurant thus stays in the results if it sells a suitable \vi{bún chả} for 45\,000~VND,
+even if other dishes are expensive. When no matching dish is found in the menu, the median dish price
+is used, or the price range if there is no menu.
+
+A restaurant with an unknown price or unknown opening hours is kept, but its score is lowered later.
+If fewer than three restaurants satisfy every condition, the search relaxes them one at a time: the
+budget by 30\%, then the time and any minimum rating, then the street or ward. These results are returned
+separately as near matches, together with the condition they do not meet, so the chatbot can tell the
+user about it.
+
+\subsection{Hybrid Recall and Fusion}
+\label{sec:recall}
+
+Three searches run on the restaurants that pass the filters. Each finds places that the others miss.
+\begin{itemize}[nosep, topsep=4pt]
+  \item \textbf{Name.} Full-text search on the restaurant name, combined with trigram similarity,
+    which tolerates small typing errors.
+  \item \textbf{Menu.} The same technique on the names of the dishes, together with the budget. This
+    search is needed because about half of the dish matches appear only in the menu
+    (Figure~\ref{fig:raw-eda}(a)). It also returns the matching dishes and their prices, which the
+    chatbot can show.
+  \item \textbf{Meaning.} Each restaurant is described by a short text with its name, type, cuisine and
+    up to 25 dishes. BGE-M3 turns this text and the request into vectors, and the 50 nearest
+    restaurants are returned if their cosine distance is at most 0.5. This helps with requests that do
+    not name a dish, such as a quiet place to work.
+\end{itemize}
+
+The three searches produce scores that cannot be compared directly, so we merge the rankings instead
+of the scores. With reciprocal rank fusion \cite{Cormack2009RRF}, a restaurant $r$ receives
+\begin{equation}
+  \mathrm{RRF}(r) = \sum_{i} \frac{w_i}{k + \mathrm{rank}_i(r)}, \qquad k = 60,
+\end{equation}
+where the sum covers the searches that found $r$. The weights depend on the request. If it names a
+dish, the menu is the most reliable evidence, and the weights are 1.0 for the name, 1.3 for the menu
+and 0.85 for the meaning. Otherwise they are 1.0, 1.0 and 0.9. We set these values by hand.
+
+\subsection{Reranking}
+\label{sec:reranking}
+
+The merged ranking uses only positions. To judge the match more precisely, the 25 best candidates are
+passed to a cross-encoder, the multilingual model
+\texttt{bge-reranker-v2-m3}\footnote{\url{https://huggingface.co/BAAI/bge-reranker-v2-m3}}, which reads
+the request and the description of a restaurant together. It is usually more accurate than comparing
+two separate vectors but also slower, which is why it is applied to a short list only.
+
+A good match is not enough if the place may be closed or is poorly rated. The relevance score $s$ is
+therefore multiplied by three factors:
+\begin{equation}
+  S = s \cdot f_{\mathrm{act}} \cdot f_{\mathrm{rating}} \cdot 0.7^{\,m}.
+\end{equation}
+The factor $f_{\mathrm{act}}$ depends on the activity level in Table~\ref{tab:liveness}: 1.15 for
+verified active, 1.00 for inactive on ShopeeFood, 0.85 for unverified and 0.75 for outdated. The factor
+$f_{\mathrm{rating}}$ lies between 0.85 and 1.15 and grows with the unified rating; restaurants with
+few or no votes stay close to the average. Finally, $m$ is the number of requested conditions that
+could not be checked because the data are missing. The factors only scale the relevance, so a place that
+matches the request poorly gains little from a high rating.
+
+Two steps complete the list. Branches of the same chain are reduced to the best one, unless the user
+asks for all of them, so that one brand does not fill the results. The straight-line distance is then
+replaced by the road distance and travel time from the OSRM routing engine. A place that turns out to
+be farther than the requested radius by road is removed from the main list and may be offered as a near
+match.
+
+\subsection{Conversational Agent}
+
+\plan{Tools, memory of constraints across turns, checks on prices, hours and addresses before answering, source citations.\\
+\textbf{Status:} PR 17 is not merged.}
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Evaluation Dataset}
+\label{sec:eval-data}
+
+We did not find a public dataset of Vietnamese restaurant requests with known correct answers, so we
+built one from our own data. Writing and labelling such requests by hand would take too long for
+thousands of restaurants, so a large language model (DeepSeek) does this part of the work. The
+construction has three steps, shown in Figure~\ref{fig:evalset}.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \node[box] (r) at (0,0) {About 5\,900\\restaurants};
+    \node[box] (k) at (4.1,0) {100 groups\\(K-means)};
+    \node[chk] (g) at (8.2,0) {Write up to five\\questions per group};
+    \node[box] (qs) at (12.3,0) {492 questions};
+    \node[box] (c) at (12.3,-2) {Candidates: own group\\+ five searches};
+    \node[chk] (j) at (8.2,-2) {Grade 0 to 3\\with a quotation};
+    \node[box] (co) at (4.1,-2) {Add place, radius,\\time and budget ($\times 3$)};
+    \node[box] (o) at (0,-2) {1\,476 queries\\21\,206 pairs};
+    \draw[arr] (r) -- (k);
+    \draw[arr] (k) -- (g);
+    \draw[arr] (g) -- (qs);
+    \draw[arr] (qs) -- (c);
+    \draw[arr] (c) -- (j);
+    \draw[arr] (j) -- (co);
+    \draw[arr] (co) -- (o);
+  \end{tikzpicture}
+  \caption{Construction of the evaluation dataset. Grey steps are done by the language model.}
+  \label{fig:evalset}
+\end{figure}
+
+\paragraph{Writing the questions.}
+The questions should cover all kinds of food, not only the popular ones. We therefore represent each
+restaurant by its menu, cuisine, name and type using BGE-M3 vectors, and divide the restaurants into
+100 groups with K-means. Only one branch of each chain is used, which leaves about 5\,900 restaurants.
+For each group, the model reads the restaurants and writes up to five natural questions about a dish
+or a need, without naming any restaurant.
+
+\paragraph{Labelling the answers.}
+Checking every restaurant for every question is too expensive, so we label a selected set of
+candidates. It contains all restaurants of the group the question comes from, together with the top
+five results from each of five search methods over the other groups. The model gives each candidate a
+grade from 0 (not relevant) to 3 (clear match) and has to quote the dish, name or type that supports
+it. A candidate counts as relevant if its grade is at least 2 and the quotation is really found in our
+data.
+
+\paragraph{Adding the constraints.}
+Each question is then combined with three different sets of constraints. A set consists of a landmark,
+a radius between 1 and 5~km, a visiting time and a budget, and is added as a sentence such as
+\emph{\vi{Tìm giúp quanh Đại học Bách Khoa, xa nhất 2 km nhé. Mình tới lúc 19:00, chi tối đa 50k một
+món.}} The time suits the meal mentioned in the question, and the budget is chosen around the usual
+price of the relevant restaurants. A relevant restaurant remains a correct answer only if it is known
+to meet all the constraints.
+
+The final dataset has 1\,476 queries, made from 492 questions, and 21\,206 pairs of a query and a
+correct restaurant, or about 14 correct restaurants per query. Each query is also stored in the
+structured form of Section~\ref{sec:problem}. The experiments use this form directly, so they measure
+the search itself and not how well the chatbot understands the message.
+
+\subsection{Retrieval Comparison}
+\label{sec:retrieval-results}
+
+We compare the complete system with simpler versions of it. The first three use only one of the three
+searches of Section~\ref{sec:recall}, the fourth merges them with RRF, and the last one adds the
+reranker. All versions apply the same constraints, so the differences come only from how the candidates
+are found and ordered. Table~\ref{tab:retrieval} shows the results.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Method & Recall@5 & Recall@10 & Recall@50 & nDCG@10 & MRR@10 \\
+    \midrule
+    Name only & 0.138 & 0.210 & 0.366 & 0.243 & 0.377 \\
+    Menu only & 0.134 & 0.206 & 0.377 & 0.248 & 0.364 \\
+    Meaning only & 0.238 & 0.366 & 0.577 & 0.436 & 0.626 \\
+    Hybrid (RRF) & 0.255 & 0.381 & \textbf{0.676} & 0.439 & 0.598 \\
+    Hybrid + reranker & \textbf{0.297} & \textbf{0.414} & \textbf{0.676} & \textbf{0.494} & \textbf{0.683} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Retrieval quality of the five versions; the best value in each column is in bold.}
+  \label{tab:retrieval}
+\end{table}
+
+\paragraph{Single searches.}
+Search by meaning is clearly the best single method, with an nDCG@10 of 0.436 against about 0.25 for the
+other two. A likely reason is that name and menu search depend on shared words, while a question may
+describe a need in other words. Part of the gap may also come from the dataset, because BGE-M3 was used to form the groups and
+to select some of the candidates.
+
+\paragraph{Fusion.}
+Merging the three searches mainly helps to find more restaurants: Recall@50 rises from 0.577 to 0.676,
+so the name and menu searches do contribute places that the search by meaning misses. The top of the
+list hardly improves. nDCG@10 stays almost the same, and MRR@10 even falls from 0.626 to 0.598, probably
+because the weaker searches also push some wrong places upwards.
+
+\paragraph{Reranking.}
+The reranker corrects this. It raises nDCG@10 from 0.439 to 0.494 and MRR@10 from 0.598 to 0.683, the
+best values in the table. It only changes the order of the first
+candidates: Recall@15 is 0.465 both with and without it, so in this experiment it reordered at most 15 of
+them, fewer than the default of 25. It cannot add new restaurants, and Recall@50 does not change.
+The two steps thus have different roles: fusion finds more candidates, and reranking puts the good ones
+first.
+
+The recall values look low partly because a query has about 14 correct restaurants on average, so five
+results usually cannot contain all of them. For a user who only needs one good place, MRR@10 is more
+telling: it would be 1 if the first result were always correct and 0.5 if the first correct result were
+always in second place, and our system reaches 0.683.
+
+\subsection{Error Analysis}
+
+\plan{Break results down by query type (specific dish or general need; with price, with time) and read a few dozen failures by hand. This links back to data quality: which failures come from a missing menu, and which from ranking?}
+
+\subsection{Chatbot Demonstration}
+
+\plan{One multi-turn conversation with screenshots of the interface and map: find bun cha near Bach Khoa under 70k, then lower the budget to 50k.\\
+\textbf{Grounding:} check 30--50 questions by hand and count answers whose price, address or hours differ from the database. Without this check, present the chatbot as an illustration and make no accuracy claim.}
+
+\subsection{Discussion}
+\label{sec:discussion}
+
+\paragraph{Data.}
+Good recommendations need good data, and no single source was sufficient: combining them
+raises the share of restaurants with a user rating from 29\% to 66\%, and the share with a price from
+66\% to 93\%. Some gaps remain. One restaurant in three still has no rating, and for many places we can
+only estimate whether they are still open. This is why the system lowers the rank of uncertain places
+instead of removing them.
+
+\paragraph{Retrieval.}
+The results support the hybrid design. The three searches find different restaurants, so merging them
+improves recall, while the reranker is needed to put the best ones first. Either step alone would be
+weaker: without fusion fewer suitable places are found, and without reranking the first results are no
+better than those of the search by meaning.
+
+\paragraph{Limitations.}
+The dataset covers one district, so the results may differ in areas with fewer restaurants or less
+complete data. Menu prices come from delivery platforms and can differ from the prices at the
+restaurant. The relevance labels were produced by a language model, and part of the candidates were
+selected with the same embedding model that the system uses, so the scores are better suited to
+comparing methods than to stating an absolute quality. The fusion weights and ranking factors were set
+by hand. Finally, the system has not yet been tested with real users.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+This project built a restaurant recommendation system for Hai Ba Trung district in Hanoi, from data
+collection to a chatbot with a map view. Four incomplete sources were matched, cleaned and enriched
+into one dataset of 6\,785 restaurants and 128\,931 menu items, together with a pipeline that can keep
+it up to date.
+
+On this dataset, we developed a search method that applies the user's location, budget and time as
+strict conditions and combines three ways of finding a restaurant: by name, by menu and by meaning. In
+our evaluation, the full method reaches an nDCG@10 of 0.494 and an MRR@10 of 0.683, better than each
+single search and than fusion without reranking. The comparison also shows what each step is for:
+fusion finds more suitable restaurants, and reranking moves them to the top.
+
+Several directions remain for future work. The update pipeline should run on a schedule and cover more
+districts. The embedding model and the reranker are used as published, so fine-tuning them on Vietnamese
+restaurant requests is a natural way to raise the retrieval scores. The method of
+Section~\ref{sec:eval-data} can produce the training examples, as long as they are kept separate from the
+evaluation queries: restaurants with a high grade serve as positive examples, and candidates with a low
+grade as difficult negative ones. The fusion weights and ranking factors could also be learned from data
+instead of being set by hand. Most importantly, the system should be tested with real users, whose choices would show whether
+the recommendations are useful in practice and would provide more reliable labels.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}
