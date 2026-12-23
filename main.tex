@@ -739,29 +739,29 @@ computed again only for restaurants whose description has changed. We chose thes
 misses above, by judgement and not by experiment.
 
 \paragraph{Trial run.}
-Table~\ref{tab:update-run} shows the result of a trial run on a copy of the database.
-\tbd{run date, share of pages checked, one or two sentences on the result}
+We tried the pipeline on 23 December 2026 on a copy of the database, reading one seventh of the known
+pages again and looking for new restaurants. Foody and ShopeeFood refused automated requests at that
+time, so the result in Table~\ref{tab:update-run} covers BeFood only. More than 40\% of the pages that
+could be compared had a different menu or different opening hours after only two weeks, which shows how
+quickly such data go out of date. The safety checks also proved useful: they stopped the run when
+ShopeeFood gave no answers, and again when a missing input file would have hidden many restaurants. In
+both cases the data stayed unchanged.
 
 \begin{table}[!htbp]
   \centering
   \small
   \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}lrrr@{}}
+  \begin{tabular}{@{}lr@{}}
     \toprule
-    & Foody & ShopeeFood & BeFood \\
-    \midrule
-    Pages checked & -- & -- & -- \\
-    Pages with changed content & -- & -- & -- \\
-    Pages closed or missing & -- & -- & -- \\
-    Pages without a usable answer & -- & -- & -- \\
-    \midrule
-    Restaurants marked as closed & \multicolumn{3}{r}{--} \\
-    New restaurants added & \multicolumn{3}{r}{--} \\
-    Calls to the language model & \multicolumn{3}{r}{--} \\
-    Running time & \multicolumn{3}{r}{--} \\
+    Known pages checked & 103 \\
+    Pages with a different menu or opening hours & 36 of 83 compared \\
+    New restaurants added & 48 \\
+    Restaurants marked as closed & 0 \\
+    Calls to the language model & 33 \\
+    Running time & 31 minutes \\
     \bottomrule
   \end{tabular}
-  \caption{Result of one trial run of the update pipeline. \tbd{results}}
+  \caption{Result of the trial run of the update pipeline.}
   \label{tab:update-run}
 \end{table}
 
@@ -1012,8 +1012,27 @@ telling: it would be 1 if the first result were always correct and 0.5 if the fi
 always in second place, and our system reaches 0.683.
 
 \subsection{Error Analysis}
+\label{sec:errors}
 
-\plan{Break results down by query type (specific dish or general need; with price, with time) and read a few dozen failures by hand. This links back to data quality: which failures come from a missing menu, and which from ranking?}
+Two types of error are common in the results, and both come from the way the rankings are merged.
+
+\paragraph{Partial matches ranked too high.}
+A restaurant that meets only part of the request can still share many words with it. It is then found by
+several searches and collects points from each of them. RRF rewards this agreement more than one very
+good position. With the weights for a request without a dish name, a restaurant in 20th place in both the
+name and the menu search receives $2/80 = 0.025$, while one that is first in the search by meaning but
+missing from the other two receives only $0.9/61 \approx 0.015$.
+
+\paragraph{Good matches ranked too low.}
+The opposite happens to restaurants that fully meet the request but describe it in other words, in their
+name or menu, than the user does. The name and menu searches miss them, so they receive points from the
+search by meaning only and fall behind.
+
+The reranker reduces both errors, because it reads the request and the restaurant together instead of
+counting positions. It can only help the candidates it receives, however. Before reranking, Recall is
+0.465 for the first 15 results and 0.676 for the first 50. Many correct restaurants are thus found but
+placed too low to reach the reranker. Passing more candidates to it, or improving the search by meaning,
+are therefore the most promising next steps.
 
 \subsection{Chatbot Demonstration}
 
@@ -1059,7 +1078,7 @@ single search and than fusion without reranking. The comparison also shows what 
 fusion finds more suitable restaurants, and reranking moves them to the top.
 
 Several directions remain for future work. The update pipeline should run on a schedule and cover more
-districts. The embedding model and the reranker are used as published, so fine-tuning them on Vietnamese
+districts, and it needs an agreed way to read Foody and ShopeeFood, which now refuse automated requests. The embedding model and the reranker are used as published, so fine-tuning them on Vietnamese
 restaurant requests is a natural way to raise the retrieval scores. The method of
 Section~\ref{sec:eval-data} can produce the training examples, as long as they are kept separate from the
 evaluation queries: restaurants with a high grade serve as positive examples, and candidates with a low
