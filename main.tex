@@ -127,8 +127,6 @@
 \section*{Team Contributions}
 \addcontentsline{toc}{section}{Team Contributions}
 
-\plan{Same allocation table as the DL template. The work listed below is inferred from the git history and must be confirmed by the whole team.}
-
 \begin{table}[!htbp]
   \centering
   \footnotesize
@@ -136,28 +134,27 @@
   \setlength{\tabcolsep}{4pt}
   \begin{tabular}{@{}
     >{\raggedright\arraybackslash}p{3.2cm}
-    >{\raggedright\arraybackslash}p{7.2cm}
-    >{\raggedright\arraybackslash}p{5.2cm}@{}}
+    >{\raggedright\arraybackslash}p{11.5cm}@{}}
     \toprule
-    Member (ID) & Data, system and experiments & Report, figures \& slides \\
+    Member (ID) & Data, system and experiments \\
     \midrule
     Pham Duc Cuong\newline(20235904)
-      & BeFood and Overture collectors, entity matching, cleaning, features, database, hybrid retrieval & \tbd{sections} \\
+      & BeFood and Overture collectors, entity matching, cleaning, features, database, hybrid retrieval \\
     \addlinespace
     Cao Chi Cuong\newline(20235902)
-      & Project scaffold, Foody collector, raw-data EDA, first chatbot and chat UI versions & \tbd{sections} \\
+      & Project scaffold, Foody collector, raw-data EDA, first chatbot and chat UI versions \\
     \addlinespace
     Vu Hoang Minh\newline(20235980)
-      & Query and ground-truth generation, baseline evaluation runner & \tbd{sections} \\
+      & Query and ground-truth generation, baseline evaluation runner \\
     \addlinespace
     Nguyen Tuan Duc\newline(20235916)
-      & Chatbot integration, answer grounding, web and map interface & \tbd{sections} \\
+      & Chatbot integration, web and map interface \\
     \addlinespace
     Trinh Hong Anh\newline(20235896)
-      & Automatic data refresh pipeline & \tbd{sections} \\
+      & Overture Maps collection, automatic data refresh pipeline \\
     \addlinespace
     Nguyen Viet Anh\newline(20235894)
-      & \tbd{no commits in the repository, confirm work} & \tbd{sections} \\
+      & Retrieval and reranking, semantic search \\
     \bottomrule
   \end{tabular}
   \caption{Task allocation across the project members.}
@@ -217,9 +214,11 @@ The main contributions of this project are:
     cross-encoder.
   \item \textbf{An evaluation of retrieval methods} on 1\,476 Vietnamese queries whose relevant
     restaurants are labelled by a language model. It compares each search method on its own with their
-    combination, with and without reranking.
-  \item \textbf{A working chatbot} with a map view, which remembers the user's constraints across
-    turns, checks prices and opening hours against the database and cites its sources.
+    combination, with and without reranking. The complete chatbot is evaluated separately on 81
+    conversations.
+  \item \textbf{A working chatbot} with a map view, which keeps the user's constraints across
+    turns, finds restaurants through the search method above, and shows the stored record and its source
+    next to each suggestion.
 \end{itemize}
 \par\endgroup
 
@@ -257,8 +256,8 @@ but can also state things that are not true \cite{Ji2023Hallucination}. Two line
 problem by connecting the model to external information. Retrieval-augmented generation passes
 retrieved documents to the model as context \cite{Lewis2020RAG}, and ReAct lets the model decide when
 to call an external source while it reasons \cite{Yao2023ReAct}. Our chatbot follows the second idea:
-it searches the restaurant database through tools, and the prices and opening hours in its answer are
-checked against the stored records before the answer is shown.
+it searches the restaurant database through tools, and the interface shows the stored record of each
+suggested restaurant next to the answer, so that users can check it.
 
 \section{Problem Definition}
 \label{sec:problem}
@@ -820,7 +819,7 @@ the same query, and no second system has to be kept in sync.
 A place name such as \vi{Đại học Bách Khoa} is first converted to coordinates using a table of
 landmarks in the database, and through OpenStreetMap if the name is not in the table. The database
 then keeps the restaurants in a square around this point, which is fast with an index, and the exact
-distance removes those outside the circle. If the user gives no radius, 2~km is used. The user can
+distance removes those outside the circle. If the user gives no radius, 4~km is used. The user can
 also name a street or a ward instead of a landmark.
 
 \paragraph{Opening hours.}
@@ -872,7 +871,8 @@ The merged ranking uses only positions. To judge the match more precisely, the 2
 passed to a cross-encoder, the multilingual model
 \texttt{bge-reranker-v2-m3}\footnote{\url{https://huggingface.co/BAAI/bge-reranker-v2-m3}}, which reads
 the request and the description of a restaurant together. It is usually more accurate than comparing
-two separate vectors but also slower, which is why it is applied to a short list only.
+two separate vectors but also slower, which is why it is applied to a short list only. The deployed
+chatbot uses a reranker hosted by Cohere for this step.
 
 A good match is not enough if the place may be closed or is poorly rated. The relevance score $s$ is
 therefore multiplied by three factors:
@@ -893,9 +893,62 @@ be farther than the requested radius by road is removed from the main list and m
 match.
 
 \subsection{Conversational Agent}
+\label{sec:agent}
 
-\plan{Tools, memory of constraints across turns, checks on prices, hours and addresses before answering, source citations.\\
-\textbf{Status:} PR 17 is not merged.}
+The chatbot is an agent in the style of ReAct \cite{Yao2023ReAct}. A language model reads the
+conversation, decides whether it needs data, calls a tool and reads the result, and repeats this until
+it can answer. Figure~\ref{fig:agent} shows one turn.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \node[box] (msg) at (0,0) {User message,\\GPS if allowed};
+    \node[chk] (hint) at (3.8,0) {Check length,\\add location status};
+    \node[box] (llm) at (7.7,0) {Language model:\\answer or call a tool?};
+    \node[chk] (warn) at (12.6,0) {Add activity\\warning if needed};
+    \node[box] (mem) at (7.7,1.9) {Conversation history\\(PostgreSQL)};
+    \node[box] (tool) at (7.7,-2.1) {Tools: search,\\details, current time};
+    \node[box] (db) at (3.6,-2.1) {Search and\\restaurant data};
+    \node[box] (out) at (12.6,-2.1) {Answer, restaurant\\cards and map};
+    \draw[arr] (msg) -- (hint);
+    \draw[arr] (hint) -- (llm);
+    \draw[arr, dashed, <->] (mem) -- (llm);
+    \draw[arr] ([xshift=-7mm]llm.south) -- node[lab, left] {call} ([xshift=-7mm]tool.north);
+    \draw[arr] ([xshift=7mm]tool.north) -- node[lab, right] {result} ([xshift=7mm]llm.south);
+    \draw[arr, <->] (tool) -- (db);
+    \draw[arr] (llm) -- node[lab, above] {answer} (warn);
+    \draw[arr] (warn) -- (out);
+  \end{tikzpicture}
+  \caption{One turn of the chatbot. Grey steps follow fixed rules and do not use the language model.}
+  \label{fig:agent}
+\end{figure}
+
+\paragraph{Tools.}
+The agent has three tools, and all of them only read data, so it cannot book a table or place an order.
+The first runs the search of Sections~\ref{sec:filtering} to~\ref{sec:reranking}. The model fills in the
+parts of the query $q$ as a form in which categories and cuisines come from a fixed list; an invalid form
+is returned to the model as an error, so that it can try again. The second tool returns the details of
+one restaurant, with up to 30 dishes from its menu and its eight newest reviews. The third gives the
+current time in Vietnam, which is needed for requests such as \vi{quán đang mở} (open now). A turn may use
+at most six tool calls. If the user names no place and shares no GPS position, the search tool does not
+guess. It asks for a location, and the user can also answer that any place is fine.
+
+\paragraph{Several turns.}
+The conversation is stored in the database, so it can be continued after the page is reloaded. When the
+user changes one condition, for example by asking for a lower price, the model is instructed to keep the
+others and to search again. Long conversations are shortened in two steps to stay within a fixed size:
+old tool results are first reduced to the names and identifiers of the restaurants, and older turns are
+then replaced by a summary that keeps the current constraints and the restaurants already shown or
+rejected.
+
+\paragraph{Keeping answers close to the data.}
+A language model can invent a price or an address \cite{Ji2023Hallucination}. We reduce this risk in
+three ways. First, the model is instructed to use only restaurants and values returned by the tools, to
+say when a value is missing, and to present near matches separately with the condition they do not meet.
+Second, the interface does not depend on the text alone. For each restaurant named in the answer, it
+shows a card with the address, prices, opening hours and a link to the source, all taken directly from
+the stored record, so the user can compare the two. Third, if a restaurant is inactive on ShopeeFood or
+its information is outdated, a fixed rule adds a warning when the model has not given one.
 
 \section{Experiments}
 \label{sec:experiments}
@@ -1042,10 +1095,102 @@ counting positions. It can only help the candidates it receives, however. Before
 placed too low to reach the reranker. Passing more candidates to it, or improving the search by meaning,
 are therefore the most promising next steps.
 
-\subsection{Chatbot Demonstration}
+\subsection{Chatbot Evaluation}
+\label{sec:chatbot-eval}
 
-\plan{One multi-turn conversation with screenshots of the interface and map: find bun cha near Bach Khoa under 70k, then lower the budget to 50k.\\
-\textbf{Grounding:} check 30--50 questions by hand and count answers whose price, address or hours differ from the database. Without this check, present the chatbot as an illustration and make no accuracy claim.}
+Section~\ref{sec:retrieval-results} measures the search on structured queries. This section measures the
+whole chatbot, which must also understand the message, choose the right tool and write the answer. The
+test set contains 81 conversations with 130 graded turns, and each conversation was run once. Whatever
+can be checked by a fixed rule is checked that way, and the quality of the text is graded by a second
+language model, a common method known as LLM-as-a-judge \cite{Zheng2023Judge}. In this test, GPT-4o mini
+wrote the answers and GPT-6 Luna graded them. The deployed chatbot uses DeepSeek, so its results may
+differ. Table~\ref{tab:chatbot-eval} shows the results.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Metric & What it measures & Graded by & Result \\
+    \midrule
+    Faithfulness & Information in the answer is supported by the data & Language model & 94.6\% \\
+    Answer relevancy & How well the answer meets the request & Language model & 76.9\% \\
+    Off-topic rate $\downarrow$ & The answer is off topic & Language model & 2.3\% \\
+    \midrule
+    Tool selection & The right action: search, look up or ask back & Rules & 89.1\% \\
+    Tool arguments & The right dish, price, time and place & Rules & 93.3\% \\
+    Constraint satisfaction & Turns where all suggestions meet all conditions & Rules & 72.2\% \\
+    Task success & Conversations that pass every check in every turn & Rules & 39.5\% \\
+    \bottomrule
+  \end{tabular}
+  \caption{Results of the chatbot on 81 conversations (130 graded turns). Higher is better, except for the
+  off-topic rate. Answer relevancy is graded from 0 to 2 and rescaled to 100\%.}
+  \label{tab:chatbot-eval}
+\end{table}
+
+\paragraph{Strengths.}
+The answers stay close to the data, with a faithfulness of 94.6\%, and they are rarely off topic. The
+chatbot also understands most requests: it chooses the right action in 89.1\% of the cases and passes the
+right dish, price, time and place to the tool in 93.3\%.
+
+\paragraph{Weaknesses.}
+Only 72.2\% of the turns contain nothing but restaurants that meet all the conditions, although one wrong
+suggestion is enough for a turn to fail. Since the conditions are usually passed on correctly, part of the
+problem seems to lie after the query has been built, in the choice of the restaurants to show. Task success
+is the strictest measure, because a single failed check in any turn fails the whole conversation. It is
+39.5\%, or 32 of the 81 conversations, which shows how small errors add up over several steps.
+
+\subsection{Chatbot Demonstration}
+\label{sec:demo}
+
+To show how the parts work together, we also present one conversation held with the deployed chatbot on
+24~December 2026, chosen from several trial runs. Figure~\ref{fig:demo-chat} shows its two turns. It
+illustrates the behaviour of the system, while its quality is measured in
+Section~\ref{sec:chatbot-eval}.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{minipage}[t]{0.485\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{assets/figures/demo_turn1.png}\\[2pt]
+    {\small (a) First request}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.485\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{assets/figures/demo_turn2.png}\\[2pt]
+    {\small (b) Lower price and an opening time}
+  \end{minipage}
+  \caption{A conversation of two turns. The labels above each answer show the main conditions of the
+  search, and the cards below it are filled from the database.}
+  \label{fig:demo-chat}
+\end{figure}
+
+\paragraph{First turn.}
+The user asks for three restaurants that serve \vi{bún đậu mắm tôm} (noodles with tofu and shrimp paste)
+within 3~km of Times City, for at most 65\,000~VND. The answer lists three restaurants with their travel
+distance, rating, prices and opening hours. It also points out what matters for the choice: one of them
+is open only from 10:00 to 14:00, and another has a clearly lower rating than the other two.
+
+\paragraph{Second turn.}
+The user then writes only \vi{Hạ xuống tối đa 50k và phải còn mở cửa lúc 20h nhé} (lower it to at most
+50k, and it must still be open at 8~p.m.). The agent keeps the dish, the place and the radius, and
+searches again with the new price and time. Two of the earlier restaurants remain and a new one takes the
+third place. The answer explains that the restaurant that closes at 14:00 was removed because it is not
+open at 20:00.
+
+\paragraph{Map.}
+The results can also be opened on a map (Figure~\ref{fig:demo-map}), which marks the restaurants and the
+place the user asked about. The numbers on the map are the same as on the cards, and each restaurant has
+a link to Google Maps for directions.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{assets/figures/demo_map.png}
+  \caption{The chatbot with the map open after the second turn. Map data: OpenStreetMap contributors.}
+  \label{fig:demo-map}
+\end{figure}
 
 \subsection{Discussion}
 \label{sec:discussion}
@@ -1083,7 +1228,9 @@ On this dataset, we developed a search method that applies the user's location, 
 strict conditions and combines three ways of finding a restaurant: by name, by menu and by meaning. In
 our evaluation, the full method reaches an nDCG@10 of 0.494 and an MRR@10 of 0.683, better than each
 single search and than fusion without reranking. The comparison also shows what each step is for:
-fusion finds more suitable restaurants, and reranking moves them to the top.
+fusion finds more suitable restaurants, and reranking moves them to the top. In a separate test of the
+chatbot, 94.6\% faithfulness shows that its answers stay close to the data, while only 39.5\% of the
+conversations pass every check in every turn.
 
 Several directions remain for future work. The update pipeline should run on a schedule and cover more
 districts, and it needs an agreed way to read Foody and ShopeeFood, which now refuse automated requests. The embedding model and the reranker are used as published, so fine-tuning them on Vietnamese
@@ -1091,7 +1238,8 @@ restaurant requests is a natural way to raise the retrieval scores. The method o
 Section~\ref{sec:eval-data} can produce the training examples, as long as they are kept separate from the
 evaluation queries: restaurants with a high grade serve as positive examples, and candidates with a low
 grade as difficult negative ones. The fusion weights and ranking factors could also be learned from data
-instead of being set by hand. Most importantly, the system should be tested with real users, whose choices would show whether
+instead of being set by hand. In the chatbot, each suggested restaurant could be checked against the user's
+conditions before the answer is shown. Most importantly, the system should be tested with real users, whose choices would show whether
 the recommendations are useful in practice and would provide more reliable labels.
 
 \bibliographystyle{unsrt}
