@@ -903,10 +903,7 @@ match.
 \subsection{Evaluation Dataset}
 \label{sec:eval-data}
 
-We did not find a public dataset of Vietnamese restaurant requests with known correct answers, so we
-built one from our own data. Writing and labelling such requests by hand would take too long for
-thousands of restaurants, so a large language model (DeepSeek) does this part of the work. The
-construction has three steps, shown in Figure~\ref{fig:evalset}.
+As no suitable public benchmark for Vietnamese restaurant recommendation was identified, we constructed an evaluation dataset from our restaurant corpus using DeepSeek for query generation and relevance annotation. Figure~\ref{fig:evalset} summarises the four stages.
 
 \begin{figure}[!htbp]
   \centering
@@ -915,7 +912,7 @@ construction has three steps, shown in Figure~\ref{fig:evalset}.
     \node[box] (k) at (4.1,0) {100 groups\\(K-means)};
     \node[chk] (g) at (8.2,0) {Write up to five\\questions per group};
     \node[box] (qs) at (12.3,0) {492 questions};
-    \node[box] (c) at (12.3,-2) {Candidates: own group\\+ five searches};
+    \node[box] (c) at (12.3,-2) {Own cluster + top 5\\per external search};
     \node[chk] (j) at (8.2,-2) {Grade 0 to 3\\with a quotation};
     \node[box] (co) at (4.1,-2) {Add place, radius,\\time and budget ($\times 3$)};
     \node[box] (o) at (0,-2) {1\,476 queries\\21\,206 pairs};
@@ -931,20 +928,31 @@ construction has three steps, shown in Figure~\ref{fig:evalset}.
   \label{fig:evalset}
 \end{figure}
 
-\paragraph{Writing the questions.}
-The questions should cover all kinds of food, not only the popular ones. We therefore represent each
-restaurant by its menu, cuisine, name and type using BGE-M3 vectors, and divide the restaurants into
-100 groups with K-means. Only one branch of each chain is used, which leaves about 5\,900 restaurants.
-For each group, the model reads the restaurants and writes up to five natural questions about a dish
-or a need, without naming any restaurant.
+\paragraph{Restaurant representation and query generation.}
+We represent each restaurant using BGE-M3 embeddings of its menu, cuisine, name and category, with respective weights of 0.60, 0.20, 0.15 and 0.05. Missing fields are excluded and the remaining weights are renormalised:
+\begin{equation}
+  \mathbf{e}_r = \operatorname{Normalize}\left(\sum_{f\in A_r} w'_f\mathbf{e}_{r,f}\right),
+  \qquad w'_f=\frac{w_f}{\sum_{j\in A_r}w_j},
+\end{equation}
+where $A_r$ is the set of available fields. After retaining one representative per chain, approximately 5\,900 restaurants are divided into two groups according to menu availability and clustered separately using K-means, producing 100 clusters in total. DeepSeek generates up to five natural Vietnamese topic queries per cluster without naming specific restaurants.
 
-\paragraph{Labelling the answers.}
-Checking every restaurant for every question is too expensive, so we label a selected set of
-candidates. It contains all restaurants of the group the question comes from, together with the top
-five results from each of five search methods over the other groups. The model gives each candidate a
-grade from 0 (not relevant) to 3 (clear match) and has to quote the dish, name or type that supports
-it. A candidate counts as relevant if its grade is at least 2 and the quotation is really found in our
-data.
+\paragraph{Candidate pool construction.}
+For each topic query, all restaurants in its originating cluster are included. To discover relevant restaurants outside that cluster, we search all remaining restaurants using four retrieval methods and their rank fusion:
+\begin{itemize}[nosep,topsep=4pt]
+  \item \textbf{TF-IDF:} cosine similarity of character-level 3--5-gram TF-IDF vectors.
+  \item \textbf{BM25:} lexical relevance with term-frequency saturation and document-length normalisation ($k_1=1.5$, $b=0.75$).
+  \item \textbf{BGE-M3 Single-field:} cosine similarity between the query and a concatenated restaurant description.
+  \item \textbf{BGE-M3 Multi-field:} cosine similarity between the query and the weighted restaurant embedding.
+  \item \textbf{Hybrid RRF:} reciprocal rank fusion of the top 50 results from each of the four preceding methods, with $k=60$ and equal weights.
+\end{itemize}
+Each of these five methods contributes up to five highest-ranked restaurants from the entire set outside the originating cluster, not five per external cluster. The candidate pool is
+\begin{equation}
+ C(q)=C_{k(q)}\cup\bigcup_{m\in M}\operatorname{Top5}_{r\in R_e\setminus C_{k(q)}} S_m(q,r),
+\end{equation}
+where $R_e$ is the evaluation restaurant corpus, $C_{k(q)}$ is the originating cluster, $M$ is the set of five methods and $S_m$ is the corresponding retrieval score. Duplicate candidates are removed before annotation.
+
+\paragraph{Ground-truth annotation.}
+DeepSeek evaluates every candidate, assigning a relevance grade (0--3), an evidence-support score (0--2) and textual evidence. A restaurant is accepted as relevant only if its relevance grade is at least 2, its evidence-support score is at least 1 and its evidence is verified against the original data. Positive restaurants are ranked by decreasing relevance grade, evidence support and cosine similarity.
 
 \paragraph{Adding the constraints.}
 Each question is then combined with three different sets of constraints. A set consists of a landmark,
